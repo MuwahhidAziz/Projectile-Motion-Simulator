@@ -8,3 +8,11 @@ Repository for Applied Physics Lab Project on Projectile Launcher Simulation wit
 - Realistic & Idealistic Motion
 - Customizable Initial Conditions
 - Graphs & Plotting
+
+## Graphs
+- Graph for both realistic and idealistic motion
+- Graph for Relation of height with angle
+- Graph for Relation of range with angle
+- Graph for Relation of time of flight with angle
+- Graph for Relation of horizontal displacement with time
+- Graph for Relation of vertical displacement with time

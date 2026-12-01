@@ -14,7 +14,6 @@ def stddev(values, mean=None):
   return variance(values, mean)**0.5
 
 def stderror(values, mean=None):
-  mean = _mean(mean)
   return stddev(values, mean) / (len(values)**0.5)
 
 def error(exp, theo):

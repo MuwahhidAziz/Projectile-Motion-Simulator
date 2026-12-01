@@ -19,4 +19,11 @@ def stderror(values, mean=None):
 def error(exp, theo):
   return (exp - theo) / theo * 100
 
+def rmse(values, theo=None):
+  theo = _mean(theo)
+  return (sum((x - theo)**2 for x in values) / len(values))**0.5
+
+def range(values):
+  return max(values) - min(values)
+
 __all__ = [k for k in globals() if k not in extras]

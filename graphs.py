@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 
 __all__ = ["time_ang", "height_ang", "range_ang", "x_t", "y_t"]
 
-ANGLES = np.linspace(5, 85, 33)
+ANGLES = np.linspace(0, 90, 90)
 POINTS = 100
 
 def _at(e, ang):
@@ -60,7 +60,6 @@ def y_t(e, real=False):
     _plot(t, [f(s) for s in t], "Time (s)", "y (m)", "y vs time", real)
 
 from engine import Engine
-from graphs import *
 
 for h in (0, 2):
     e = Engine(m=0.1, v=30, ang=45, h=h, r=0.01)

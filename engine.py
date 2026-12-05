@@ -7,6 +7,7 @@ _INTEGRATION_STEP = 0.005
 
 
 def _rk4_step(state, dt, drag_factor):
+    # Combine four slope estimates to advance the projectile state accurately.
     def derivative(values):
         x, y, vx, vy = values
         speed = hypot(vx, vy)
@@ -28,6 +29,7 @@ def _rk4_step(state, dt, drag_factor):
 
 
 def _integrate(engine, duration=None):
+    # Integrate motion under gravity and quadratic drag until impact or the requested time.
     if engine.m <= 0:
         raise ValueError("mass must be positive for air-resistance calculations")
     if engine.r < 0:
@@ -75,11 +77,11 @@ class Engine:
     __slots__ = ("m", "v", "ang", "h", "r")
 
     def __init__(self, m=0.1, v=3, ang=45, h=0, r=0.01):
-        self.m = m     # kilograms          kg
-        self.v = v     # meters per second  m/s
-        self.ang = ang # degrees            deg
-        self.h = h     # meters             m
-        self.r = r     # meters             m
+        self.m = m     # kilograms          kg   mass of projectile
+        self.v = v     # meters per second  m/s  initial velocity of projectile
+        self.ang = ang # degrees            deg  launch angle of projectile
+        self.h = h     # meters             m    initial height of projectile at launch
+        self.r = r     # meters             m    radius of projectile
 
     # Time of flight
     @property
@@ -104,6 +106,14 @@ class Engine:
     def y(self, t):
         return self.h + self.v * sin(radians(self.ang)) * t - 0.5 * g * t**2
 
+    # Horizontal velocity at instance t
+    def vx(self, t):
+        return self.v * cos(radians(self.ang))
+
+    # Vertical velocity at instance t
+    def vy(self, t):
+        return self.v * sin(radians(self.ang)) - g * t
+
     @property
     def time_real(self):
         return _integrate(self)[1]
@@ -121,6 +131,12 @@ class Engine:
 
     def y_real(self, t):
         return _integrate(self, t)[0][1]
+
+    def vx_real(self, t):
+        return _integrate(self, t)[0][2]
+
+    def vy_real(self, t):
+        return _integrate(self, t)[0][3]
 
     @property
     def copy(self):

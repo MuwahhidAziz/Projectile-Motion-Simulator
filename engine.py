@@ -1,3 +1,4 @@
+from functools import lru_cache
 from math import sin, cos, pi, radians, sqrt, hypot
 
 g = 9.81
@@ -28,28 +29,34 @@ def _rk4_step(state, dt, drag_factor):
     )
 
 
-def _integrate(engine, duration=None):
-    # Integrate motion under gravity and quadratic drag until impact or the requested time.
-    if engine.m <= 0:
+def _drag_factor(m, r):
+    if m <= 0:
         raise ValueError("mass must be positive for air-resistance calculations")
-    if engine.r < 0:
+    if r < 0:
         raise ValueError("radius cannot be negative")
 
-    drag_factor = (
-        0.5 * _AIR_DENSITY * _SPHERE_DRAG_COEFFICIENT * pi * engine.r**2 / engine.m
+    return (
+        0.5 * _AIR_DENSITY * _SPHERE_DRAG_COEFFICIENT * pi * r**2 / m
     )
-    angle = radians(engine.ang)
+
+
+@lru_cache(maxsize=32)
+def _integrate(m, v, ang, h, r, duration=None):
+    # Cache trajectory integration by projectile parameters and optional requested time.
+    drag_factor = _drag_factor(m, r)
+    angle = radians(ang)
     state = (
         0.0,
-        engine.h,
-        engine.v * cos(angle),
-        engine.v * sin(angle),
+        h,
+        v * cos(angle),
+        v * sin(angle),
     )
     elapsed = 0.0
-    max_height = engine.h
+    max_height = h
+    samples = [(elapsed, state)]
 
     if duration is None and state[1] <= 0 and state[3] <= 0:
-        return state, elapsed, max_height
+        return state, elapsed, max_height, tuple(samples)
 
     direction = 1 if duration is None or duration >= 0 else -1
     while duration is None or direction * (duration - elapsed) > 0:
@@ -63,15 +70,42 @@ def _integrate(engine, duration=None):
 
         if duration is None and next_state[1] <= 0 and next_state[3] < 0:
             fraction = state[1] / (state[1] - next_state[1])
-            impact_x = state[0] + fraction * (next_state[0] - state[0])
-            return (impact_x, 0.0, next_state[2], next_state[3]), (
-                elapsed + fraction * dt
-            ), max_height
+            state = tuple(
+                current + fraction * (following - current)
+                for current, following in zip(state, next_state)
+            )
+            state = (state[0], 0.0, state[2], state[3])
+            elapsed += fraction * dt
+            samples.append((elapsed, state))
+            return state, elapsed, max_height, tuple(samples)
 
         state = next_state
         elapsed = next_elapsed
+        samples.append((elapsed, state))
 
-    return state, elapsed, max_height
+    return state, elapsed, max_height, tuple(samples)
+
+
+def _state_at(engine, duration):
+    trajectory = _integrate(engine.m, engine.v, engine.ang, engine.h, engine.r)
+    flight_time = trajectory[1]
+    if duration < 0 or duration > flight_time:
+        return _integrate(engine.m, engine.v, engine.ang, engine.h, engine.r, duration)[0]
+
+    samples = trajectory[3]
+    lower = 0
+    upper = len(samples) - 1
+    while lower < upper:
+        middle = (lower + upper + 1) // 2
+        if samples[middle][0] <= duration:
+            lower = middle
+        else:
+            upper = middle - 1
+
+    elapsed, state = samples[lower]
+    if elapsed == duration:
+        return state
+    return _rk4_step(state, duration - elapsed, _drag_factor(engine.m, engine.r))
 
 class Engine:
     __slots__ = ("m", "v", "ang", "h", "r")
@@ -116,27 +150,27 @@ class Engine:
 
     @property
     def time_real(self):
-        return _integrate(self)[1]
+        return _integrate(self.m, self.v, self.ang, self.h, self.r)[1]
 
     @property
     def height_real(self):
-        return _integrate(self)[2]
+        return _integrate(self.m, self.v, self.ang, self.h, self.r)[2]
 
     @property
     def range_real(self):
-        return _integrate(self)[0][0]
+        return _integrate(self.m, self.v, self.ang, self.h, self.r)[0][0]
 
     def x_real(self, t):
-        return _integrate(self, t)[0][0]
+        return _state_at(self, t)[0]
 
     def y_real(self, t):
-        return _integrate(self, t)[0][1]
+        return _state_at(self, t)[1]
 
     def vx_real(self, t):
-        return _integrate(self, t)[0][2]
+        return _state_at(self, t)[2]
 
     def vy_real(self, t):
-        return _integrate(self, t)[0][3]
+        return _state_at(self, t)[3]
 
     @property
     def copy(self):

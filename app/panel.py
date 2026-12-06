@@ -3,7 +3,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QHBoxLayout, QPushButton
 )
 from PySide6.QtCore import Signal
-
+from . import settings
 
 class VariablePanel(QFrame):
 
@@ -23,6 +23,18 @@ class VariablePanel(QFrame):
             "Angle":    {"min": 0.0,      "max": 90.0},
             "Mass":     {"min": 0.000001, "max": 1e100},
             "Radius":   {"min": 0.000001, "max": 1e100},
+            "Step":     {"min": 0.000001, "max": 1e100},
+            "Speed":    {"min": 0.000001, "max": 1e100}
+        }
+        e = settings.ENGINE
+        self.defaults = {
+            "Height": e.h,
+            "Velocity": e.v,
+            "Angle": e.ang,
+            "Mass": e.m,
+            "Radius": e.r,
+            "Step": settings.STEP,
+            "Speed": settings.SPEED
         }
 
         self.main_layout = QVBoxLayout(self)
@@ -48,7 +60,7 @@ class VariablePanel(QFrame):
         spinbox.setRange(limits["min"], limits["max"])
         spinbox.setDecimals(6)
         spinbox.setSingleStep(0.1)
-        spinbox.setValue(limits["min"])
+        spinbox.setValue(self.defaults[name])
 
         row.addWidget(label)
         row.addWidget(spinbox)
@@ -65,4 +77,14 @@ class VariablePanel(QFrame):
 
     def apply_changes(self):
         values = self.get_values()
+
+        settings.STEP = values["Step"]
+        settings.SPEED = values["Speed"]
+
+        settings.ENGINE.h = values["Height"]
+        settings.ENGINE.v = values["Velocity"]
+        settings.ENGINE.ang = values["Angle"]
+        settings.ENGINE.m = values["Mass"]
+        settings.ENGINE.r = values["Radius"]
+
         self.variables_changed.emit(values)

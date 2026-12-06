@@ -9,6 +9,9 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
+from .panel import VariablePanel
+from .graphs import GraphsPanel
+
 
 class MainWindow(QMainWindow):
 
@@ -33,21 +36,18 @@ class MainWindow(QMainWindow):
         self.upper_layout.setSpacing(12)
 
         # Three sections
-        self.variable_panel = self.create_section(
-            "VARIABLE PANEL"
-        )
+        self.variable_panel = VariablePanel(self)
 
         self.simulation_section = self.create_section(
             "SIMULATION SECTION"
         )
 
-        self.simulation_controls = self.create_section(
-            "SIMULATION CONTROLS"
-        )
+        self.graphs_panel = GraphsPanel(self)
 
         # Set proportions
         self.upper_layout.addWidget(self.variable_panel, 3)
         self.upper_layout.addWidget(self.simulation_section, 7)
+        self.upper_layout.addWidget(self.graphs_panel, 7)
 
         # Assemble layout
         self.main_layout.addLayout(self.upper_layout, 9)

@@ -3,7 +3,6 @@ import matplotlib.pyplot as plt
 
 from engine import Engine
 from engine import g as G
-from engine import _integrate, _AIR_DENSITY, _SPHERE_DRAG_COEFFICIENT
 
 __all__ = [
     "time_ang", "height_ang", "range_ang", "x_t", "y_t",
@@ -33,9 +32,7 @@ def _at(e, ang):
 
 
 def _drag(e):
-    # Same drag factor the engine uses
-    return (0.5 * _AIR_DENSITY * _SPHERE_DRAG_COEFFICIENT
-            * np.pi * e.r**2 / e.m)
+    return e.drag
 
 
 def _draw(curves, xlabel, ylabel, title):
@@ -95,7 +92,10 @@ def _series(e, real):
     t = np.linspace(0, T, POINTS)
     if real:
         k = _drag(e)
-        rows = [_integrate(e, s)[0] for s in t]
+        rows = [
+            (e.x_real(s), e.y_real(s), e.vx_real(s), e.vy_real(s))
+            for s in t
+        ]
         x, y, vx, vy = np.array(rows).T
         sp = np.hypot(vx, vy)
         ax = -k * sp * vx
@@ -165,20 +165,17 @@ def a_t(e, real=None):
                 "Acceleration magnitude vs time")
 
 
-from engine import Engine
-from graphs import *
-
-# Two launch heights, as the project requires
-for h in (0, 2):
-    e = Engine(m=0.1, v=30, ang=45, h=h, r=0.01)
-    time_ang(e)
-    height_ang(e)
-    range_ang(e)
-    x_t(e)
-    y_t(e)
-    vx_t(e)
-    vy_t(e)
-    v_t(e)
-    ax_t(e)
-    ay_t(e)
-    a_t(e)
+if __name__ == "__main__":
+    for launch_height in (0, 2):
+        engine = Engine(m=0.1, v=30, ang=45, h=launch_height, r=0.01)
+        time_ang(engine)
+        height_ang(engine)
+        range_ang(engine)
+        x_t(engine)
+        y_t(engine)
+        vx_t(engine)
+        vy_t(engine)
+        v_t(engine)
+        ax_t(engine)
+        ay_t(engine)
+        a_t(engine)

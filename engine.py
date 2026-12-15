@@ -28,7 +28,7 @@ def _rk4_step(state, dt, drag_factor):
         for value, a, b, c, d in zip(state, k1, k2, k3, k4)
     )
 
-
+@lru_cache(maxsize=32)
 def _drag_factor(m, r):
     if m <= 0:
         raise ValueError("mass must be positive for air-resistance calculations")
@@ -173,9 +173,11 @@ class Engine:
         return _state_at(self, t)[3]
 
     @property
+    def drag(self):
+        return _drag_factor(self.m, self.r)
+
+    @property
     def copy(self):
         return Engine(self.m, self.v, self.ang, self.h, self.r)
 
-SIM = Engine()
-
-__all__ = ['Engine', 'SIM']
+__all__ = ['Engine']

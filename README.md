@@ -23,4 +23,21 @@ Repository for Applied Physics Lab Project on Projectile Motion Simulation with 
 - Configure initial state
 - Track state changes
 - Configure timestep and simulation speed
-- Statistical Analysis
+- Compare ideal and air-resistance-aware motion
+- View trajectory, angle-sweep, and displacement-time graphs
+- Review MAE, RMSE, maximum absolute error, bias, and flight-event errors
+
+## Run
+Install the requirements and launch from the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+python main.py
+```
+
+On minimal Linux systems, install the Qt OpenGL runtime library as well
+(`libgl1` on Debian/Ubuntu).
+
+The error report compares position and velocity at matching times over the
+shared flight interval, and reports absolute and percent differences for
+flight time, maximum height, and range.

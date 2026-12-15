@@ -1,7 +1,8 @@
-from ..engine import SIM
+from engine import Engine
 
 REAL = True
-ENGINE = SIM
+ENGINE = Engine()
+RUNNING = False
 
-STEP = 0.05 # Time in seconds between each step of the simulation
-SPEED = 1 # Multiplier for the speed of the simulation. 1 is real time, 2 is double speed, etc.
+STEP = 0.05
+SPEED = 1.0

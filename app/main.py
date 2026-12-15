@@ -1,92 +1,70 @@
+from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QWidget
 
-from PySide6.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QFrame,
-    QHBoxLayout,
-    QVBoxLayout,
-    QLabel
-)
-from PySide6.QtCore import Qt
-
-from .panel import VariablePanel
 from .graphs import GraphsPanel
+from .panel import VariablePanel
+from .simulation import SimulationPanel
+from .stats import StatsPanel
 
 
 class MainWindow(QMainWindow):
-
     def __init__(self):
         super().__init__()
-
         self.setWindowTitle("Projectile Motion Simulator")
-        self.resize(1200, 750)
-        self.setMinimumSize(900, 600)
+        self.resize(1500, 900)
+        self.setMinimumSize(1150, 700)
 
-        # Central widget
-        self.central_widget = QWidget()
-        self.setCentralWidget(self.central_widget)
+        central = QWidget(self)
+        self.setCentralWidget(central)
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
 
-        # Main layout
-        self.main_layout = QVBoxLayout(self.central_widget)
-        self.main_layout.setContentsMargins(16, 16, 16, 16)
-        self.main_layout.setSpacing(12)
-
-        # Upper section
-        self.upper_layout = QHBoxLayout()
-        self.upper_layout.setSpacing(12)
-
-        # Three sections
         self.variable_panel = VariablePanel(self)
-
-        self.simulation_section = self.create_section(
-            "SIMULATION SECTION"
-        )
-
+        self.simulation_panel = SimulationPanel(self)
         self.graphs_panel = GraphsPanel(self)
+        self.stats_panel = StatsPanel(self)
 
-        # Set proportions
-        self.upper_layout.addWidget(self.variable_panel, 3)
-        self.upper_layout.addWidget(self.simulation_section, 7)
-        self.upper_layout.addWidget(self.graphs_panel, 7)
+        layout.addWidget(self.variable_panel, 2)
+        layout.addWidget(self.simulation_panel, 5)
+        layout.addWidget(self.graphs_panel, 3)
+        layout.addWidget(self.stats_panel, 3)
 
-        # Assemble layout
-        self.main_layout.addLayout(self.upper_layout, 9)
-        self.main_layout.addWidget(self.simulation_controls, 2)
-
-        # Background styling
+        self.variable_panel.variables_changed.connect(self.refresh_panels)
         self.setStyleSheet("""
-            QMainWindow {
+            QMainWindow, QWidget {
                 background-color: #111D2D;
-            }
-
-            QWidget {
                 color: #E5F1FF;
                 font-family: Segoe UI;
                 font-size: 13px;
             }
-
-            QFrame {
+            QFrame, QGroupBox {
                 background-color: #1C2B3F;
                 border: 1px solid #30435A;
-                border-radius: 10px;
+                border-radius: 8px;
             }
-
             QLabel {
                 background: transparent;
                 border: none;
-                font-weight: bold;
+            }
+            QPushButton {
+                background-color: #294765;
+                border: 1px solid #486887;
+                border-radius: 5px;
+                padding: 6px;
+            }
+            QPushButton:hover {
+                background-color: #365B7E;
+            }
+            QDoubleSpinBox, QCheckBox {
+                background-color: #17263A;
+                border: 1px solid #486078;
+                border-radius: 4px;
+                padding: 4px;
             }
         """)
+        self.refresh_panels()
 
-    def create_section(self, title):
-
-        section = QFrame()
-        section.setFrameShape(QFrame.Shape.StyledPanel)
-
-        layout = QVBoxLayout(section)
-        layout.setContentsMargins(15, 15, 15, 15)
-
-        label = QLabel(title)
-        layout.addWidget(label)
-
-        return section
+    def refresh_panels(self, _values=None):
+        self.simulation_panel.refresh()
+        self.stats_panel.refresh()
+        self.graphs_panel.refresh()

@@ -1,60 +1,106 @@
-from PySide6.QtWidgets import (
-    QFrame, QLabel, QPushButton,
-    QVBoxLayout, QHBoxLayout
-)
-from PySide6.QtCore import Signal
-from ..graphs import *
+from PySide6.QtWidgets import QFrame, QGridLayout, QPushButton, QVBoxLayout
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.figure import Figure
+
 from . import settings
 
 
 class GraphsPanel(QFrame):
-
     def __init__(self, parent=None):
         super().__init__(parent)
-
         self.setFrameShape(QFrame.Shape.StyledPanel)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 10, 10, 10)
 
-        self.main_layout = QVBoxLayout(self)
+        self.figure = Figure()
+        self.canvas = FigureCanvasQTAgg(self.figure)
+        self.axes = self.figure.add_subplot(111)
+        layout.addWidget(self.canvas, stretch=1)
 
-        title = QLabel("Graphs")
-        self.main_layout.addWidget(title)
-
-        # Graph buttons
+        buttons = QGridLayout()
         self.buttons = {}
+        for index, (name, title) in enumerate((
+            ("trajectory", "Path"),
+            ("height", "Height vs angle"),
+            ("range", "Range vs angle"),
+            ("time", "Flight time vs angle"),
+            ("x_time", "X vs time"),
+            ("y_time", "Y vs time"),
+        )):
+            button = QPushButton(title)
+            button.clicked.connect(lambda _checked=False, plot=name: self.plot(plot))
+            buttons.addWidget(button, index // 3, index % 3)
+            self.buttons[name] = button
+        layout.addLayout(buttons)
+        self.current_plot = "trajectory"
+        self.refresh()
 
-        self.add_graph_button("Max Height vs Angle", self.plot_height_angle)
-        self.add_graph_button("Max Range vs Angle", self.plot_range_time)
-        self.add_graph_button("Time of Flight vs Angle", self.plot_time_angle)
-        self.add_graph_button("Height vs Time", self.plot_height_time)
-        self.add_graph_button("Range vs Time", self.plot_range_time)
+    def refresh(self):
+        self.plot(self.current_plot)
 
-    def add_graph_button(self, name, function):
+    def plot(self, name):
+        self.current_plot = name
+        self.axes.clear()
+        self.axes.grid(True, linestyle="--", alpha=0.4)
+        engine = settings.ENGINE
 
-        button = QPushButton(name)
-        button.clicked.connect(function)
+        if name == "trajectory":
+            ideal_times = _times(engine.time)
+            real_times = _times(engine.time_real)
+            self.axes.plot(
+                [engine.x(t) for t in ideal_times],
+                [engine.y(t) for t in ideal_times],
+                label="Ideal",
+            )
+            self.axes.plot(
+                [engine.x_real(t) for t in real_times],
+                [engine.y_real(t) for t in real_times],
+                label="With air resistance",
+            )
+            self.axes.set(xlabel="Horizontal position (m)", ylabel="Height (m)", title="Trajectory")
+        elif name in ("height", "range", "time"):
+            angles = list(range(91))
+            ideal_values = []
+            real_values = []
+            for angle in angles:
+                shot = engine.copy
+                shot.ang = angle
+                if name == "height":
+                    ideal_values.append(shot.height)
+                    real_values.append(shot.height_real)
+                    ylabel, title = "Maximum height (m)", "Maximum height vs launch angle"
+                elif name == "range":
+                    ideal_values.append(shot.x(shot.time))
+                    real_values.append(shot.range_real)
+                    ylabel, title = "Range (m)", "Range vs launch angle"
+                else:
+                    ideal_values.append(shot.time)
+                    real_values.append(shot.time_real)
+                    ylabel, title = "Flight time (s)", "Flight time vs launch angle"
+            self.axes.plot(angles, ideal_values, label="Ideal")
+            self.axes.plot(angles, real_values, label="With air resistance")
+            self.axes.set(xlabel="Launch angle (degrees)", ylabel=ylabel, title=title)
+        else:
+            duration = min(engine.time, engine.time_real)
+            times = _times(duration)
+            if name == "x_time":
+                ideal = [engine.x(t) for t in times]
+                real = [engine.x_real(t) for t in times]
+                label, title = "Horizontal position (m)", "Horizontal position vs time"
+            else:
+                ideal = [engine.y(t) for t in times]
+                real = [engine.y_real(t) for t in times]
+                label, title = "Height (m)", "Height vs time"
+            self.axes.plot(times, ideal, label="Ideal")
+            self.axes.plot(times, real, label="With air resistance")
+            self.axes.set(xlabel="Time (s)", ylabel=label, title=title)
 
-        self.main_layout.addWidget(button)
+        self.axes.legend()
+        self.figure.tight_layout()
+        self.canvas.draw_idle()
 
-        self.buttons[name] = button
 
-    # Graph functions
-
-    def plot_height_angle(self):
-        print("Plotting Maximum Height vs Angle")
-        height_ang(settings.ENGINE, settings.REAL)
-
-    def plot_range_angle(self):
-        print("Plotting Maximum Range vs Angle")
-        range_ang(settings.ENGINE, settings.REAL)
-
-    def plot_time_angle(self):
-        print("Plotting Time of Flight vs Angle")
-        time_ang(settings.ENGINE, settings.REAL)
-
-    def plot_range_time(self):
-        print("Plotting Horizontal Displacement vs Time")
-        x_t(settings.ENGINE, settings.REAL)
-
-    def plot_height_time(self):
-        print("Plotting Vertical Displacement vs Time")
-        y_t(settings.ENGINE, settings.REAL)
+def _times(duration, samples=101):
+    if duration <= 0:
+        return [0.0]
+    return [duration * i / (samples - 1) for i in range(samples)]

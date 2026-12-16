@@ -166,16 +166,16 @@ def a_t(e, real=None):
 
 
 if __name__ == "__main__":
-    for launch_height in (0, 2):
-        engine = Engine(m=0.1, v=30, ang=45, h=launch_height, r=0.01)
-        time_ang(engine)
-        height_ang(engine)
-        range_ang(engine)
-        x_t(engine)
-        y_t(engine)
-        vx_t(engine)
-        vy_t(engine)
-        v_t(engine)
-        ax_t(engine)
-        ay_t(engine)
-        a_t(engine)
+    import sys
+    engine = Engine(*tuple(map(float, sys.argv)))
+    time_ang(engine)
+    height_ang(engine)
+    range_ang(engine)
+    x_t(engine)
+    y_t(engine)
+    vx_t(engine)
+    vy_t(engine)
+    v_t(engine)
+    ax_t(engine)
+    ay_t(engine)
+    a_t(engine)

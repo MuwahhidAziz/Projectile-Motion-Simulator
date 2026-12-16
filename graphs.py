@@ -9,7 +9,7 @@ __all__ = [
     "vx_t", "vy_t", "v_t", "ax_t", "ay_t", "a_t",
 ]
 
-ANGLES = np.linspace(5, 85, 33)
+ANGLES = np.linspace(0, 90, 36)
 POINTS = 100
 
 # Real: solid green. Ideal: dotted dark grey, drawn on top

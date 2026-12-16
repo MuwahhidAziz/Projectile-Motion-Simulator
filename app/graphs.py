@@ -45,6 +45,9 @@ class GraphsPanel(QFrame):
         engine = settings.ENGINE
 
         if name == "trajectory":
+            xlabel = "Horizontal position (m)"
+            ylabel = "Height (m)"
+            title = "Trajectory"
             ideal_times = _times(engine.time)
             real_times = _times(engine.time_real)
             self.axes.plot(
@@ -57,44 +60,52 @@ class GraphsPanel(QFrame):
                 [engine.y_real(t) for t in real_times],
                 label="With air resistance",
             )
-            self.axes.set(xlabel="Horizontal position (m)", ylabel="Height (m)", title="Trajectory")
         elif name in ("height", "range", "time"):
+            xlabel = "Launch angle (degrees)"
             angles = list(range(91))
             ideal_values = []
             real_values = []
+            if name == "height":
+                ylabel, title = "Maximum height (m)", "Maximum height vs launch angle"
+            elif name == "range":
+                ylabel, title = "Range (m)", "Range vs launch angle"
+            else:
+                ylabel, title = "Flight time (s)", "Flight time vs launch angle"
+
             for angle in angles:
                 shot = engine.copy
                 shot.ang = angle
                 if name == "height":
                     ideal_values.append(shot.height)
                     real_values.append(shot.height_real)
-                    ylabel, title = "Maximum height (m)", "Maximum height vs launch angle"
                 elif name == "range":
                     ideal_values.append(shot.x(shot.time))
                     real_values.append(shot.range_real)
-                    ylabel, title = "Range (m)", "Range vs launch angle"
                 else:
                     ideal_values.append(shot.time)
                     real_values.append(shot.time_real)
-                    ylabel, title = "Flight time (s)", "Flight time vs launch angle"
             self.axes.plot(angles, ideal_values, label="Ideal")
             self.axes.plot(angles, real_values, label="With air resistance")
-            self.axes.set(xlabel="Launch angle (degrees)", ylabel=ylabel, title=title)
         else:
+            if name not in ("x_time", "y_time"):
+                raise ValueError(f"unknown graph: {name}")
             duration = min(engine.time, engine.time_real)
             times = _times(duration)
+            xlabel = "Time (s)"
             if name == "x_time":
                 ideal = [engine.x(t) for t in times]
                 real = [engine.x_real(t) for t in times]
-                label, title = "Horizontal position (m)", "Horizontal position vs time"
+                ylabel, title = "Horizontal position (m)", "Horizontal position vs time"
             else:
                 ideal = [engine.y(t) for t in times]
                 real = [engine.y_real(t) for t in times]
-                label, title = "Height (m)", "Height vs time"
+                ylabel, title = "Height (m)", "Height vs time"
             self.axes.plot(times, ideal, label="Ideal")
             self.axes.plot(times, real, label="With air resistance")
-            self.axes.set(xlabel="Time (s)", ylabel=label, title=title)
 
+        self.axes.set_xlabel(xlabel)
+        self.axes.set_ylabel(ylabel)
+        self.axes.set_title(title)
         self.axes.legend()
         self.figure.tight_layout()
         self.canvas.draw_idle()

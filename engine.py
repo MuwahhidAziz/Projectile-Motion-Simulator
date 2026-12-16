@@ -110,7 +110,7 @@ def _state_at(engine, duration):
 class Engine:
     __slots__ = ("m", "v", "ang", "h", "r")
 
-    def __init__(self, m=0.7438, v=2.566, ang=45, h=0, r=0.008):
+    def __init__(self, m=0.7438, v=2.566, ang=45.0, h=0.0, r=0.008):
         self.m = m     # kilograms          kg   mass of projectile
         self.v = v     # meters per second  m/s  initial velocity of projectile
         self.ang = ang # degrees            deg  launch angle of projectile

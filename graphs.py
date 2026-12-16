@@ -167,7 +167,7 @@ def a_t(e, real=None):
 
 if __name__ == "__main__":
     import sys
-    engine = Engine(*tuple(map(float, sys.argv)))
+    engine = Engine(*tuple(map(float, sys.argv[1:6])))
     time_ang(engine)
     height_ang(engine)
     range_ang(engine)

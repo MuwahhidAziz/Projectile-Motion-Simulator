@@ -1,6 +1,5 @@
 from engine import Engine
 
-REAL = True
 ENGINE = Engine()
 RUNNING = False
 

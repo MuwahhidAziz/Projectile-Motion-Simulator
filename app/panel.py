@@ -1,6 +1,5 @@
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
-    QCheckBox,
     QDoubleSpinBox,
     QFrame,
     QGridLayout,
@@ -49,10 +48,6 @@ class VariablePanel(QFrame):
             self.inputs[name] = control
         layout.addLayout(form)
 
-        self.real_checkbox = QCheckBox("Include air resistance")
-        self.real_checkbox.setChecked(settings.REAL)
-        layout.addWidget(self.real_checkbox)
-
         self.apply_button = QPushButton("Apply settings")
         self.apply_button.clicked.connect(self.apply_changes)
         layout.addWidget(self.apply_button)
@@ -71,5 +66,4 @@ class VariablePanel(QFrame):
         engine.r = values["Sphere radius (m)"]
         settings.STEP = values["Time step (s)"]
         settings.SPEED = values["Playback speed"]
-        settings.REAL = self.real_checkbox.isChecked()
         self.variables_changed.emit(values)

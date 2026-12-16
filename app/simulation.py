@@ -1,8 +1,6 @@
 from math import hypot
 
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.figure import Figure
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -10,7 +8,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
 )
 
@@ -18,6 +15,8 @@ from . import settings
 
 
 class SimulationPanel(QFrame):
+    trajectory_position_changed = Signal(float, float)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFrameShape(QFrame.Shape.StyledPanel)
@@ -77,67 +76,25 @@ class SimulationPanel(QFrame):
             self.state_labels[name] = value
         layout.addWidget(state_box)
 
-        self.figure = Figure()
-        self.canvas = FigureCanvasQTAgg(self.figure)
-        self.canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.axes = self.figure.add_subplot(111)
-        self.axes.set_xlabel("Horizontal position (m)")
-        self.axes.set_ylabel("Height (m)")
-        self.axes.set_title("Projectile simulation")
-        self.axes.grid(True, linestyle="--", alpha=0.4)
-        self.ideal_line, = self.axes.plot([], [], ":", color="gray", label="Ideal")
-        self.real_line, = self.axes.plot([], [], color="royalblue", label="With air resistance")
-        self.projectile, = self.axes.plot([], [], "o", color="darkorange", label="Projectile")
-        self.axes.legend()
-        layout.addWidget(self.canvas, stretch=1)
-
     def refresh(self):
         self.stop_simulation()
         self.index = 0
         engine = self.engine
-        ideal_duration = engine.time
         real_duration = engine.time_real
-        ideal_times = _sample_times(ideal_duration, settings.STEP)
         real_times = _sample_times(real_duration, settings.STEP)
-        self.ideal_states = [
-            (t, engine.x(t), engine.y(t), engine.vx(t), engine.vy(t))
-            for t in ideal_times
-        ]
-        self.real_states = [
+        self.states = [
             (t, engine.x_real(t), engine.y_real(t), engine.vx_real(t), engine.vy_real(t))
             for t in real_times
         ]
-        self.ideal_line.set_data(
-            [state[1] for state in self.ideal_states],
-            [state[2] for state in self.ideal_states],
-        )
-        self.real_line.set_data(
-            [state[1] for state in self.real_states],
-            [state[2] for state in self.real_states],
-        )
-        self.states = self.real_states if settings.REAL else self.ideal_states
         self.times = [state[0] for state in self.states]
-        self._set_axes()
         self._show_state(self.states[0])
-        self.canvas.draw_idle()
-
-    def _set_axes(self):
-        xs = [state[1] for state in self.ideal_states + self.real_states]
-        ys = [state[2] for state in self.ideal_states + self.real_states]
-        x_padding = max((max(xs) - min(xs)) * 0.08, 0.5)
-        y_padding = max((max(ys) - min(ys)) * 0.12, 0.5)
-        self.axes.set_xlim(min(xs) - x_padding, max(xs) + x_padding)
-        self.axes.set_ylim(min(0, min(ys) - y_padding), max(ys) + y_padding)
 
     def _show_state(self, state):
         t, x, y, vx, vy = state
         speed = hypot(vx, vy)
-        if settings.REAL:
-            drag = self.engine.drag
-            ax = -drag * speed * vx
-            ay = -9.81 - drag * speed * vy
-        else:
-            ax, ay = 0.0, -9.81
+        drag = self.engine.drag
+        ax = -drag * speed * vx
+        ay = -9.81 - drag * speed * vy
         acceleration = hypot(ax, ay)
         values = {
             "Time": (t, "s"),
@@ -152,8 +109,7 @@ class SimulationPanel(QFrame):
         }
         for name, (value, unit) in values.items():
             self.state_labels[name].setText(f"{value:.3f} {unit}")
-        self.projectile.set_data([x], [y])
-        self.canvas.draw_idle()
+        self.trajectory_position_changed.emit(x, y)
 
     def start_simulation(self):
         if self.timer.isActive() or len(self.states) < 2:

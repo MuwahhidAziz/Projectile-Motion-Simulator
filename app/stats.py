@@ -24,33 +24,45 @@ class StatsPanel(QFrame):
     def refresh(self):
         result = motion_error(settings.ENGINE)
         lines = [
-            "Trajectory errors compare ideal and drag-aware motion at the same times,",
-            f"over their shared flight interval ({result['common_time']:.3f} s).",
+            f"Compared at matching times over {result['common_time']:.3f} s.",
             "",
             "POSITION AND VELOCITY",
-            "Component       MAE         RMSE        Max error      Bias",
         ]
+        component_names = {
+            "x": "Horizontal position (m)",
+            "y": "Vertical position (m)",
+            "vx": "Horizontal velocity (m/s)",
+            "vy": "Vertical velocity (m/s)",
+        }
         for component, metrics in result["trajectory"].items():
+            lines.append(component_names[component])
             lines.append(
-                f"{component.upper():<12}"
-                f"{metrics['mae']:>10.4g}"
-                f"{metrics['rmse']:>12.4g}"
-                f"{metrics['max_absolute_error']:>14.4g}"
-                f"{metrics['bias']:>11.4g}"
+                f"  MAE {metrics['mae']:.4g} | RMSE {metrics['rmse']:.4g}"
+            )
+            lines.append(
+                f"  Max {metrics['max_absolute_error']:.4g} | "
+                f"Bias {metrics['bias']:.4g}"
             )
 
-        lines.extend(("", "FLIGHT EVENT ERRORS", "Quantity          Ideal        With drag    Absolute       Percent"))
+        lines.extend(("", "FLIGHT EVENT ERRORS"))
+        event_names = {
+            "flight_time": ("Flight time", "s"),
+            "maximum_height": ("Maximum height", "m"),
+            "range": ("Range", "m"),
+        }
         for name, metrics in result["events"].items():
+            label, unit = event_names[name]
             percent = (
                 "n/a"
                 if metrics["percent_error"] is None
                 else f"{metrics['percent_error']:.3f}%"
             )
             lines.append(
-                f"{name:<17}"
-                f"{metrics['ideal']:>10.4g}"
-                f"{metrics['real']:>14.4g}"
-                f"{metrics['absolute_error']:>12.4g}"
-                f"{percent:>12}"
+                f"{label}: ideal {metrics['ideal']:.4g} | "
+                f"air {metrics['real']:.4g}"
+            )
+            lines.append(
+                f"  Absolute error {metrics['absolute_error']:.4g} {unit} "
+                f"({percent})"
             )
         self.report.setPlainText("\n".join(lines))

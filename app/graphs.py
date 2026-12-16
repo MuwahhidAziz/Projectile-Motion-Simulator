@@ -4,6 +4,19 @@ from matplotlib.figure import Figure
 
 from . import settings
 
+_REAL_STYLE = {
+    "color": "#e8752d",
+    "linestyle": "-",
+    "linewidth": 2,
+    "zorder": 2,
+}
+_IDEAL_STYLE = {
+    "color": "#555555",
+    "linestyle": ":",
+    "linewidth": 2.8,
+    "zorder": 3,
+}
+
 
 class GraphsPanel(QFrame):
     def __init__(self, parent=None):
@@ -40,6 +53,7 @@ class GraphsPanel(QFrame):
 
     def plot(self, name):
         self.current_plot = name
+        self.projectile = None
         self.axes.clear()
         self.axes.grid(True, linestyle="--", alpha=0.4)
         engine = settings.ENGINE
@@ -51,14 +65,28 @@ class GraphsPanel(QFrame):
             ideal_times = _times(engine.time)
             real_times = _times(engine.time_real)
             self.axes.plot(
-                [engine.x(t) for t in ideal_times],
-                [engine.y(t) for t in ideal_times],
-                label="Ideal",
-            )
-            self.axes.plot(
                 [engine.x_real(t) for t in real_times],
                 [engine.y_real(t) for t in real_times],
                 label="With air resistance",
+                **_REAL_STYLE,
+            )
+            self.axes.plot(
+                [engine.x(t) for t in ideal_times],
+                [engine.y(t) for t in ideal_times],
+                label="Ideal",
+                **_IDEAL_STYLE,
+            )
+            self.projectile, = self.axes.plot(
+                [],
+                [],
+                marker="o",
+                markersize=8,
+                color="darkorange",
+                markeredgecolor="white",
+                markeredgewidth=1,
+                linestyle="None",
+                label="Projectile",
+                zorder=5,
             )
         elif name in ("height", "range", "time"):
             xlabel = "Launch angle (degrees)"
@@ -84,8 +112,18 @@ class GraphsPanel(QFrame):
                 else:
                     ideal_values.append(shot.time)
                     real_values.append(shot.time_real)
-            self.axes.plot(angles, ideal_values, label="Ideal")
-            self.axes.plot(angles, real_values, label="With air resistance")
+            self.axes.plot(
+                angles,
+                real_values,
+                label="With air resistance",
+                **_REAL_STYLE,
+            )
+            self.axes.plot(
+                angles,
+                ideal_values,
+                label="Ideal",
+                **_IDEAL_STYLE,
+            )
         else:
             if name not in ("x_time", "y_time"):
                 raise ValueError(f"unknown graph: {name}")
@@ -100,8 +138,18 @@ class GraphsPanel(QFrame):
                 ideal = [engine.y(t) for t in times]
                 real = [engine.y_real(t) for t in times]
                 ylabel, title = "Height (m)", "Height vs time"
-            self.axes.plot(times, ideal, label="Ideal")
-            self.axes.plot(times, real, label="With air resistance")
+            self.axes.plot(
+                times,
+                real,
+                label="With air resistance",
+                **_REAL_STYLE,
+            )
+            self.axes.plot(
+                times,
+                ideal,
+                label="Ideal",
+                **_IDEAL_STYLE,
+            )
 
         self.axes.set_xlabel(xlabel)
         self.axes.set_ylabel(ylabel)
@@ -109,6 +157,11 @@ class GraphsPanel(QFrame):
         self.axes.legend()
         self.figure.tight_layout()
         self.canvas.draw_idle()
+
+    def update_projectile(self, x, y):
+        if self.projectile is not None:
+            self.projectile.set_data([x], [y])
+            self.canvas.draw_idle()
 
 
 def _times(duration, samples=101):
